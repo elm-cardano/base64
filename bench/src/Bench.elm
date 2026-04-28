@@ -1,17 +1,32 @@
 module Bench exposing
-    ( ours_enc_16, ours_enc_1024
-    , ours_dec_16, ours_dec_1024
-    , ours_safe_dec_16, ours_safe_dec_1024
-    , danfishgold_enc_16, danfishgold_enc_1024
-    , danfishgold_dec_16, danfishgold_dec_1024
-    , chelovek0v_enc_16, chelovek0v_enc_1024
-    , chelovek0v_dec_16, chelovek0v_dec_1024
-    , truqu_enc_16, truqu_enc_1024
-    , truqu_dec_16, truqu_dec_1024
-    , waratuman_enc_16, waratuman_enc_1024
-    , waratuman_dec_16, waratuman_dec_1024
-    , newlandsvalley_enc_16, newlandsvalley_enc_1024
-    , newlandsvalley_dec_16, newlandsvalley_dec_1024
+    ( chelovek0v_dec_1024
+    , chelovek0v_dec_16
+    , chelovek0v_enc_1024
+    , chelovek0v_enc_16
+    , danfishgold_dec_1024
+    , danfishgold_dec_16
+    , danfishgold_enc_1024
+    , danfishgold_enc_16
+    , newlandsvalley_dec_1024
+    , newlandsvalley_dec_16
+    , newlandsvalley_enc_1024
+    , newlandsvalley_enc_16
+    , ours_dec_1024
+    , ours_dec_16
+    , ours_enc_0to32
+    , ours_enc_1024
+    , ours_enc_16
+    , ours_safe_dec_1024
+    , ours_safe_dec_16
+    , truqu_dec_1024
+    , truqu_dec_16
+    , truqu_enc_0to32
+    , truqu_enc_1024
+    , truqu_enc_16
+    , waratuman_dec_1024
+    , waratuman_dec_16
+    , waratuman_enc_1024
+    , waratuman_enc_16
     )
 
 {-| Benchmark functions for Base64 encoding and decoding.
@@ -19,25 +34,41 @@ module Bench exposing
 All encoding functions return `String`, all decoding functions return `Int`
 (byte width or list length) so they can be compared in a single elm-bench run.
 
+
 ## Encoding (-> String)
+
+Mixed (0 to 32 bytes):
+
+```sh
+elm-bench -f Bench.ours_enc_0to32 -f Bench.truqu_enc_0to32 "()"
+```
 
 Small (16 bytes):
 
-    elm-bench -f Bench.ours_enc_16 -f Bench.danfishgold_enc_16 -f Bench.truqu_enc_16 "()"
+```sh
+elm-bench -f Bench.ours_enc_16 -f Bench.danfishgold_enc_16 -f Bench.truqu_enc_16 "()"
+```
 
 Big (1024 bytes):
 
-    elm-bench -f Bench.ours_enc_1024 -f Bench.danfishgold_enc_1024 -f Bench.truqu_enc_1024 "()"
+```sh
+elm-bench -f Bench.ours_enc_1024 -f Bench.danfishgold_enc_1024 -f Bench.truqu_enc_1024 "()"
+```
+
 
 ## Decoding (-> Int)
 
 Small (16 bytes):
 
-    elm-bench -f Bench.ours_dec_16 -f Bench.danfishgold_dec_16 -f Bench.truqu_dec_16 "()"
+```sh
+elm-bench -f Bench.ours_dec_16 -f Bench.danfishgold_dec_16 -f Bench.truqu_dec_16 "()"
+```
 
 Big (1024 bytes):
 
-    elm-bench -f Bench.ours_dec_1024 -f Bench.danfishgold_dec_1024 -f Bench.truqu_dec_1024 "()"
+```sh
+elm-bench -f Bench.ours_dec_1024 -f Bench.danfishgold_dec_1024 -f Bench.truqu_dec_1024 "()"
+```
 
 -}
 
@@ -102,6 +133,16 @@ string16 =
 string1024 : String
 string1024 =
     makeString 1024
+
+
+bytesList0to32 : List Bytes
+bytesList0to32 =
+    List.map makeBytes (List.range 0 32)
+
+
+stringList0to32 : List String
+stringList0to32 =
+    List.map makeString (List.range 0 32)
 
 
 b64string16 : String
@@ -332,3 +373,21 @@ newlandsvalley_dec_1024 () =
     Newlandsvalley.BinaryBase64.decode b64string1024
         |> Result.map List.length
         |> Result.withDefault 0
+
+
+
+-- ENCODING SWEEP: sizes 0 to 32
+
+
+{-| ours encode all sizes 0..32.
+-}
+ours_enc_0to32 : () -> Int
+ours_enc_0to32 () =
+    List.foldl (\b acc -> acc + String.length (Base64.fromBytes b)) 0 bytesList0to32
+
+
+{-| truqu encode all sizes 0..32.
+-}
+truqu_enc_0to32 : () -> Int
+truqu_enc_0to32 () =
+    List.foldl (\s acc -> acc + String.length (Truqu.Base64.encode s)) 0 stringList0to32
