@@ -18,62 +18,77 @@ fromBytes bytes =
 
 encodeDecoder : Int -> Decode.Decoder String
 encodeDecoder width =
-    Decode.loop { remaining = width, string = "" } encodeLoop
+    let
+        n36 =
+            width // 36
+
+        r36 =
+            width - n36 * 36
+
+        n12 =
+            r36 // 12
+
+        r12 =
+            r36 - n12 * 12
+
+        n3 =
+            r12 // 3
+
+        tail =
+            r12 - n3 * 3
+    in
+    Decode.loop { count = n36, string = "" } encode36Loop
+        |> Decode.andThen (\s -> Decode.loop { count = n12, string = s } encode12Loop)
+        |> Decode.andThen (\s -> Decode.loop { count = n3, string = s } encode3Loop)
+        |> Decode.andThen (\s -> encodeTail tail s)
 
 
-encodeLoop : { remaining : Int, string : String } -> Decode.Decoder (Decode.Step { remaining : Int, string : String } String)
-encodeLoop { remaining, string } =
-    if remaining >= 30 then
-        decode30Bytes
-            |> Decode.map
-                (\chunk ->
-                    Decode.Loop
-                        { remaining = remaining - 30
-                        , string = string ++ chunk
-                        }
-                )
-
-    else if remaining >= 15 then
-        decode15Bytes
-            |> Decode.map
-                (\chunk ->
-                    Decode.Loop
-                        { remaining = remaining - 15
-                        , string = string ++ chunk
-                        }
-                )
-
-    else if remaining >= 3 then
-        Decode.map3
-            (\a b c ->
-                let
-                    combined =
-                        Bitwise.or (Bitwise.or (Bitwise.shiftLeftBy 16 a) (Bitwise.shiftLeftBy 8 b)) c
-                in
-                Decode.Loop
-                    { remaining = remaining - 3
-                    , string = string ++ bitsToChars combined 0
-                    }
-            )
-            Decode.unsignedInt8
-            Decode.unsignedInt8
-            Decode.unsignedInt8
-
-    else if remaining == 0 then
-        Decode.succeed (Decode.Done string)
-
-    else if remaining == 2 then
-        Decode.map2
-            (\a b ->
-                Decode.Done (string ++ bitsToChars (Bitwise.or (Bitwise.shiftLeftBy 16 a) (Bitwise.shiftLeftBy 8 b)) 1)
-            )
-            Decode.unsignedInt8
-            Decode.unsignedInt8
+encode36Loop : { count : Int, string : String } -> Decode.Decoder (Decode.Step { count : Int, string : String } String)
+encode36Loop { count, string } =
+    if count > 0 then
+        decode36Bytes
+            |> Decode.map (\chunk -> Decode.Loop { count = count - 1, string = string ++ chunk })
 
     else
-        Decode.map
-            (\a -> Decode.Done (string ++ bitsToChars (Bitwise.shiftLeftBy 16 a) 2))
-            Decode.unsignedInt8
+        Decode.succeed (Decode.Done string)
+
+
+encode12Loop : { count : Int, string : String } -> Decode.Decoder (Decode.Step { count : Int, string : String } String)
+encode12Loop { count, string } =
+    if count > 0 then
+        decode12Bytes
+            |> Decode.map (\chunk -> Decode.Loop { count = count - 1, string = string ++ chunk })
+
+    else
+        Decode.succeed (Decode.Done string)
+
+
+encode3Loop : { count : Int, string : String } -> Decode.Decoder (Decode.Step { count : Int, string : String } String)
+encode3Loop { count, string } =
+    if count > 0 then
+        decode3Bytes
+            |> Decode.map (\chunk -> Decode.Loop { count = count - 1, string = string ++ chunk })
+
+    else
+        Decode.succeed (Decode.Done string)
+
+
+encodeTail : Int -> String -> Decode.Decoder String
+encodeTail tail s =
+    case tail of
+        1 ->
+            Decode.map
+                (\a -> s ++ bitsToChars (Bitwise.shiftLeftBy 16 a) 2)
+                Decode.unsignedInt8
+
+        2 ->
+            Decode.map2
+                (\a b -> s ++ bitsToChars (Bitwise.or (Bitwise.shiftLeftBy 16 a) (Bitwise.shiftLeftBy 8 b)) 1)
+                Decode.unsignedInt8
+                Decode.unsignedInt8
+
+        _ ->
+            Decode.succeed s
 
 
 u32 : Decode.Decoder Int
@@ -81,22 +96,18 @@ u32 =
     Decode.unsignedInt32 BE
 
 
-u16 : Decode.Decoder Int
-u16 =
-    Decode.unsignedInt16 BE
-
-
-decode30Bytes : Decode.Decoder String
-decode30Bytes =
-    Decode.map4 (\f a b c -> f a b c)
-        (Decode.map5 decode30Help u32 u32 u32 u32 u32)
+decode36Bytes : Decode.Decoder String
+decode36Bytes =
+    Decode.map5 (\fn a b c d -> fn a b c d)
+        (Decode.map5 decode36Help u32 u32 u32 u32 u32)
         u32
         u32
-        u16
+        u32
+        u32
 
 
-decode30Help : Int -> Int -> Int -> Int -> Int -> Int -> Int -> Int -> String
-decode30Help a b c d e f g h =
+decode36Help : Int -> Int -> Int -> Int -> Int -> Int -> Int -> Int -> Int -> String
+decode36Help a b c d e f g h i =
     let
         c1 =
             Bitwise.shiftRightZfBy 8 a
@@ -136,22 +147,30 @@ decode30Help a b c d e f g h =
         c10 =
             Bitwise.or
                 (Bitwise.shiftLeftBy 16 (Bitwise.and 0xFF g))
-                h
+                (Bitwise.shiftRightZfBy 16 h)
+
+        c11 =
+            Bitwise.or
+                (Bitwise.shiftLeftBy 8 (Bitwise.and 0xFFFF h))
+                (Bitwise.shiftRightZfBy 24 i)
+
+        c12 =
+            Bitwise.and 0x00FFFFFF i
     in
     ""
-        |> bitsToChars0 c10
+        |> encodeThreeGroups c12 c11 c10
         |> encodeThreeGroups c9 c8 c7
         |> encodeThreeGroups c6 c5 c4
         |> encodeThreeGroups c3 c2 c1
 
 
-decode15Bytes : Decode.Decoder String
-decode15Bytes =
-    Decode.map5 decode15Help u32 u32 u32 u16 Decode.unsignedInt8
+decode12Bytes : Decode.Decoder String
+decode12Bytes =
+    Decode.map3 decode12Help u32 u32 u32
 
 
-decode15Help : Int -> Int -> Int -> Int -> Int -> String
-decode15Help a b c d e =
+decode12Help : Int -> Int -> Int -> String
+decode12Help a b c =
     let
         c1 =
             Bitwise.shiftRightZfBy 8 a
@@ -168,16 +187,28 @@ decode15Help a b c d e =
 
         c4 =
             Bitwise.and 0x00FFFFFF c
-
-        c5 =
-            Bitwise.or (Bitwise.shiftLeftBy 8 d) e
     in
     ""
-        |> bitsToChars0 c5
         |> bitsToChars0 c4
         |> bitsToChars0 c3
         |> bitsToChars0 c2
         |> bitsToChars0 c1
+
+
+decode3Bytes : Decode.Decoder String
+decode3Bytes =
+    Decode.map3
+        (\a b c ->
+            bitsToChars
+                (Bitwise.or
+                    (Bitwise.or (Bitwise.shiftLeftBy 16 a) (Bitwise.shiftLeftBy 8 b))
+                    c
+                )
+                0
+        )
+        Decode.unsignedInt8
+        Decode.unsignedInt8
+        Decode.unsignedInt8
 
 
 bitsToChars : Int -> Int -> String
