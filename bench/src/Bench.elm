@@ -1,5 +1,8 @@
 module Bench exposing
-    ( danfishgold_enc_16, danfishgold_enc_1024
+    ( ours_enc_16, ours_enc_1024
+    , ours_dec_16, ours_dec_1024
+    , ours_safe_dec_16, ours_safe_dec_1024
+    , danfishgold_enc_16, danfishgold_enc_1024
     , danfishgold_dec_16, danfishgold_dec_1024
     , chelovek0v_enc_16, chelovek0v_enc_1024
     , chelovek0v_dec_16, chelovek0v_dec_1024
@@ -20,24 +23,25 @@ All encoding functions return `String`, all decoding functions return `Int`
 
 Small (16 bytes):
 
-    elm-bench -f Bench.danfishgold_enc_16 -f Bench.chelovek0v_enc_16 -f Bench.truqu_enc_16 -f Bench.waratuman_enc_16 -f Bench.newlandsvalley_enc_16 "()"
+    elm-bench -f Bench.ours_enc_16 -f Bench.danfishgold_enc_16 -f Bench.truqu_enc_16 "()"
 
 Big (1024 bytes):
 
-    elm-bench -f Bench.danfishgold_enc_1024 -f Bench.chelovek0v_enc_1024 -f Bench.truqu_enc_1024 -f Bench.waratuman_enc_1024 -f Bench.newlandsvalley_enc_1024 "()"
+    elm-bench -f Bench.ours_enc_1024 -f Bench.danfishgold_enc_1024 -f Bench.truqu_enc_1024 "()"
 
 ## Decoding (-> Int)
 
 Small (16 bytes):
 
-    elm-bench -f Bench.danfishgold_dec_16 -f Bench.chelovek0v_dec_16 -f Bench.truqu_dec_16 -f Bench.waratuman_dec_16 -f Bench.newlandsvalley_dec_16 "()"
+    elm-bench -f Bench.ours_dec_16 -f Bench.danfishgold_dec_16 -f Bench.truqu_dec_16 "()"
 
 Big (1024 bytes):
 
-    elm-bench -f Bench.danfishgold_dec_1024 -f Bench.chelovek0v_dec_1024 -f Bench.truqu_dec_1024 -f Bench.waratuman_dec_1024 -f Bench.newlandsvalley_dec_1024 "()"
+    elm-bench -f Bench.ours_dec_1024 -f Bench.danfishgold_dec_1024 -f Bench.truqu_dec_1024 "()"
 
 -}
 
+import Base64
 import Bytes exposing (Bytes)
 import Bytes.Encode as Encode
 import Chelovek0v.Base64.Decode
@@ -116,6 +120,20 @@ b64string1024 =
 -- ENCODING: all return String
 
 
+{-| ours encode 16 bytes.
+-}
+ours_enc_16 : () -> String
+ours_enc_16 () =
+    Base64.fromBytes bytes16
+
+
+{-| ours encode 1024 bytes.
+-}
+ours_enc_1024 : () -> String
+ours_enc_1024 () =
+    Base64.fromBytes bytes1024
+
+
 {-| danfishgold encode 16 bytes.
 -}
 danfishgold_enc_16 : () -> String
@@ -192,6 +210,38 @@ newlandsvalley_enc_1024 () =
 
 
 -- DECODING: all return Int (byte count or list length as a uniform type)
+
+
+{-| ours decode 16 bytes.
+-}
+ours_dec_16 : () -> Int
+ours_dec_16 () =
+    Bytes.width (Base64.toBytesUnsafe b64string16)
+
+
+{-| ours decode 1024 bytes.
+-}
+ours_dec_1024 : () -> Int
+ours_dec_1024 () =
+    Bytes.width (Base64.toBytesUnsafe b64string1024)
+
+
+{-| ours safe decode 16 bytes.
+-}
+ours_safe_dec_16 : () -> Int
+ours_safe_dec_16 () =
+    Base64.toBytes b64string16
+        |> Maybe.map Bytes.width
+        |> Maybe.withDefault 0
+
+
+{-| ours safe decode 1024 bytes.
+-}
+ours_safe_dec_1024 : () -> Int
+ours_safe_dec_1024 () =
+    Base64.toBytes b64string1024
+        |> Maybe.map Bytes.width
+        |> Maybe.withDefault 0
 
 
 {-| danfishgold decode 16 bytes.
