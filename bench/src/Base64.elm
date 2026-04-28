@@ -19,17 +19,11 @@ fromBytes bytes =
 encodeDecoder : Int -> Decode.Decoder String
 encodeDecoder width =
     let
-        n36 =
-            width // 36
-
-        r36 =
-            width - n36 * 36
-
         n12 =
-            r36 // 12
+            width // 12
 
         r12 =
-            r36 - n12 * 12
+            width - n12 * 12
 
         n3 =
             r12 // 3
@@ -37,20 +31,9 @@ encodeDecoder width =
         tail =
             r12 - n3 * 3
     in
-    Decode.loop { count = n36, string = "" } encode36Loop
-        |> Decode.andThen (\s -> Decode.loop { count = n12, string = s } encode12Loop)
+    Decode.loop { count = n12, string = "" } encode12Loop
         |> Decode.andThen (\s -> Decode.loop { count = n3, string = s } encode3Loop)
         |> Decode.andThen (\s -> encodeTail tail s)
-
-
-encode36Loop : { count : Int, string : String } -> Decode.Decoder (Decode.Step { count : Int, string : String } String)
-encode36Loop { count, string } =
-    if count > 0 then
-        decode36Bytes
-            |> Decode.map (\chunk -> Decode.Loop { count = count - 1, string = string ++ chunk })
-
-    else
-        Decode.succeed (Decode.Done string)
 
 
 encode12Loop : { count : Int, string : String } -> Decode.Decoder (Decode.Step { count : Int, string : String } String)
@@ -94,74 +77,6 @@ encodeTail tail s =
 u32 : Decode.Decoder Int
 u32 =
     Decode.unsignedInt32 BE
-
-
-decode36Bytes : Decode.Decoder String
-decode36Bytes =
-    Decode.map5 (\fn a b c d -> fn a b c d)
-        (Decode.map5 decode36Help u32 u32 u32 u32 u32)
-        u32
-        u32
-        u32
-        u32
-
-
-decode36Help : Int -> Int -> Int -> Int -> Int -> Int -> Int -> Int -> Int -> String
-decode36Help a b c d e f g h i =
-    let
-        c1 =
-            Bitwise.shiftRightZfBy 8 a
-
-        c2 =
-            Bitwise.or
-                (Bitwise.shiftLeftBy 16 (Bitwise.and 0xFF a))
-                (Bitwise.shiftRightZfBy 16 b)
-
-        c3 =
-            Bitwise.or
-                (Bitwise.shiftLeftBy 8 (Bitwise.and 0xFFFF b))
-                (Bitwise.shiftRightZfBy 24 c)
-
-        c4 =
-            Bitwise.and 0x00FFFFFF c
-
-        c5 =
-            Bitwise.shiftRightZfBy 8 d
-
-        c6 =
-            Bitwise.or
-                (Bitwise.shiftLeftBy 16 (Bitwise.and 0xFF d))
-                (Bitwise.shiftRightZfBy 16 e)
-
-        c7 =
-            Bitwise.or
-                (Bitwise.shiftLeftBy 8 (Bitwise.and 0xFFFF e))
-                (Bitwise.shiftRightZfBy 24 f)
-
-        c8 =
-            Bitwise.and 0x00FFFFFF f
-
-        c9 =
-            Bitwise.shiftRightZfBy 8 g
-
-        c10 =
-            Bitwise.or
-                (Bitwise.shiftLeftBy 16 (Bitwise.and 0xFF g))
-                (Bitwise.shiftRightZfBy 16 h)
-
-        c11 =
-            Bitwise.or
-                (Bitwise.shiftLeftBy 8 (Bitwise.and 0xFFFF h))
-                (Bitwise.shiftRightZfBy 24 i)
-
-        c12 =
-            Bitwise.and 0x00FFFFFF i
-    in
-    ""
-        |> encodeThreeGroups c12 c11 c10
-        |> encodeThreeGroups c9 c8 c7
-        |> encodeThreeGroups c6 c5 c4
-        |> encodeThreeGroups c3 c2 c1
 
 
 decode12Bytes : Decode.Decoder String
@@ -244,60 +159,6 @@ bitsToChars0 bits accum =
         |> String.cons (unsafeToChar (Bitwise.and (Bitwise.shiftRightZfBy 6 bits) 63))
         |> String.cons (unsafeToChar (Bitwise.and (Bitwise.shiftRightZfBy 12 bits) 63))
         |> String.cons (unsafeToChar (Bitwise.shiftRightZfBy 18 bits))
-
-
-encodeThreeGroups : Int -> Int -> Int -> String -> String
-encodeThreeGroups bits1 bits2 bits3 accum =
-    let
-        p =
-            unsafeToChar (Bitwise.shiftRightZfBy 18 bits1)
-
-        q =
-            unsafeToChar (Bitwise.and (Bitwise.shiftRightZfBy 12 bits1) 63)
-
-        r =
-            unsafeToChar (Bitwise.and (Bitwise.shiftRightZfBy 6 bits1) 63)
-
-        s =
-            unsafeToChar (Bitwise.and bits1 63)
-
-        a =
-            unsafeToChar (Bitwise.shiftRightZfBy 18 bits2)
-
-        b_ =
-            unsafeToChar (Bitwise.and (Bitwise.shiftRightZfBy 12 bits2) 63)
-
-        c_ =
-            unsafeToChar (Bitwise.and (Bitwise.shiftRightZfBy 6 bits2) 63)
-
-        d_ =
-            unsafeToChar (Bitwise.and bits2 63)
-
-        x =
-            unsafeToChar (Bitwise.shiftRightZfBy 18 bits3)
-
-        y =
-            unsafeToChar (Bitwise.and (Bitwise.shiftRightZfBy 12 bits3) 63)
-
-        z =
-            unsafeToChar (Bitwise.and (Bitwise.shiftRightZfBy 6 bits3) 63)
-
-        w =
-            unsafeToChar (Bitwise.and bits3 63)
-    in
-    accum
-        |> String.cons s
-        |> String.cons r
-        |> String.cons q
-        |> String.cons p
-        |> String.cons d_
-        |> String.cons c_
-        |> String.cons b_
-        |> String.cons a
-        |> String.cons w
-        |> String.cons z
-        |> String.cons y
-        |> String.cons x
 
 
 unsafeToChar : Int -> Char
