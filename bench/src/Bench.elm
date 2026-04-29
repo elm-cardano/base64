@@ -6,22 +6,29 @@ module Bench exposing
     , danfishgold_dec_1024
     , danfishgold_dec_16
     , danfishgold_enc_1024
+    , danfishgold_enc_0to32
+    , danfishgold_enc_10k
     , danfishgold_enc_16
     , newlandsvalley_dec_1024
     , newlandsvalley_dec_16
     , newlandsvalley_enc_1024
     , newlandsvalley_enc_16
+    , ours_bis_enc_0to32
+    , ours_bis_enc_1024
+    , ours_bis_enc_10k
+    , ours_bis_enc_16
     , ours_dec_1024
     , ours_dec_16
     , ours_enc_0to32
     , ours_enc_1024
+    , ours_enc_10k
     , ours_enc_16
     , ours_safe_dec_1024
     , ours_safe_dec_16
     , truqu_dec_1024
     , truqu_dec_16
-    , truqu_enc_0to32
     , truqu_enc_1024
+    , truqu_enc_10k
     , truqu_enc_16
     , waratuman_dec_1024
     , waratuman_dec_16
@@ -34,45 +41,58 @@ module Bench exposing
 All encoding functions return `String`, all decoding functions return `Int`
 (byte width or list length) so they can be compared in a single elm-bench run.
 
+Only `ours`, `ours_bis` and `danfishgold` are directly comparable: they all
+operate on `Bytes` inputs of identical content. Other libraries (truqu,
+waratuman, newlandsvalley, chelovek0v) have different input types (`String`,
+`List Int`) and/or are fed payloads built independently, so their numbers are
+not apples-to-apples and are kept here only for reference.
+
 
 ## Encoding (-> String)
 
-Mixed (0 to 32 bytes):
+Mixed (sweep over sizes 0..32):
 
 ```sh
-elm-bench -f Bench.ours_enc_0to32 -f Bench.truqu_enc_0to32 "()"
+elm-bench -f Bench.ours_enc_0to32 -f Bench.ours_bis_enc_0to32 -f Bench.danfishgold_enc_0to32 "()"
 ```
 
 Small (16 bytes):
 
 ```sh
-elm-bench -f Bench.ours_enc_16 -f Bench.danfishgold_enc_16 -f Bench.truqu_enc_16 "()"
+elm-bench -f Bench.ours_enc_16 -f Bench.ours_bis_enc_16 -f Bench.danfishgold_enc_16 "()"
 ```
 
 Big (1024 bytes):
 
 ```sh
-elm-bench -f Bench.ours_enc_1024 -f Bench.danfishgold_enc_1024 -f Bench.truqu_enc_1024 "()"
+elm-bench -f Bench.ours_enc_1024 -f Bench.ours_bis_enc_1024 -f Bench.danfishgold_enc_1024 "()"
+```
+
+Bigger (10k bytes):
+
+```sh
+elm-bench -f Bench.ours_enc_10k -f Bench.ours_bis_enc_10k -f Bench.danfishgold_enc_10k "()"
 ```
 
 
-## Decoding (-> Int)
+## Decoding (-> Bytes)
 
 Small (16 bytes):
 
 ```sh
-elm-bench -f Bench.ours_dec_16 -f Bench.danfishgold_dec_16 -f Bench.truqu_dec_16 "()"
+elm-bench -f Bench.ours_dec_16 -f Bench.danfishgold_dec_16 "()"
 ```
 
 Big (1024 bytes):
 
 ```sh
-elm-bench -f Bench.ours_dec_1024 -f Bench.danfishgold_dec_1024 -f Bench.truqu_dec_1024 "()"
+elm-bench -f Bench.ours_dec_1024 -f Bench.danfishgold_dec_1024 "()"
 ```
 
 -}
 
 import Base64
+import Base64Bis
 import Bytes exposing (Bytes)
 import Bytes.Encode as Encode
 import Chelovek0v.Base64.Decode
@@ -115,6 +135,11 @@ bytes1024 =
     makeBytes 1024
 
 
+bytes10k : Bytes
+bytes10k =
+    makeBytes 10000
+
+
 listInt16 : List Int
 listInt16 =
     makeListInt 16
@@ -135,14 +160,14 @@ string1024 =
     makeString 1024
 
 
+string10k : String
+string10k =
+    makeString 10000
+
+
 bytesList0to32 : List Bytes
 bytesList0to32 =
     List.map makeBytes (List.range 0 32)
-
-
-stringList0to32 : List String
-stringList0to32 =
-    List.map makeString (List.range 0 32)
 
 
 b64string16 : String
@@ -175,6 +200,34 @@ ours_enc_1024 () =
     Base64.fromBytes bytes1024
 
 
+{-| ours encode 10k bytes.
+-}
+ours_enc_10k : () -> String
+ours_enc_10k () =
+    Base64.fromBytes bytes10k
+
+
+{-| ours\_bis encode 16 bytes.
+-}
+ours_bis_enc_16 : () -> String
+ours_bis_enc_16 () =
+    Base64Bis.fromBytes bytes16
+
+
+{-| ours\_bis encode 1024 bytes.
+-}
+ours_bis_enc_1024 : () -> String
+ours_bis_enc_1024 () =
+    Base64Bis.fromBytes bytes1024
+
+
+{-| ours\_bis encode 10k bytes.
+-}
+ours_bis_enc_10k : () -> String
+ours_bis_enc_10k () =
+    Base64Bis.fromBytes bytes10k
+
+
 {-| danfishgold encode 16 bytes.
 -}
 danfishgold_enc_16 : () -> String
@@ -188,6 +241,14 @@ danfishgold_enc_16 () =
 danfishgold_enc_1024 : () -> String
 danfishgold_enc_1024 () =
     Danfishgold.Base64.fromBytes bytes1024
+        |> Maybe.withDefault ""
+
+
+{-| danfishgold encode 10k bytes.
+-}
+danfishgold_enc_10k : () -> String
+danfishgold_enc_10k () =
+    Danfishgold.Base64.fromBytes bytes10k
         |> Maybe.withDefault ""
 
 
@@ -217,6 +278,13 @@ truqu_enc_16 () =
 truqu_enc_1024 : () -> String
 truqu_enc_1024 () =
     Truqu.Base64.encode string1024
+
+
+{-| truqu encode 10k bytes.
+-}
+truqu_enc_10k : () -> String
+truqu_enc_10k () =
+    Truqu.Base64.encode string10k
 
 
 {-| waratuman encode 16 bytes.
@@ -386,8 +454,15 @@ ours_enc_0to32 () =
     List.foldl (\b acc -> acc + String.length (Base64.fromBytes b)) 0 bytesList0to32
 
 
-{-| truqu encode all sizes 0..32.
+{-| ours\_bis encode all sizes 0..32.
 -}
-truqu_enc_0to32 : () -> Int
-truqu_enc_0to32 () =
-    List.foldl (\s acc -> acc + String.length (Truqu.Base64.encode s)) 0 stringList0to32
+ours_bis_enc_0to32 : () -> Int
+ours_bis_enc_0to32 () =
+    List.foldl (\b acc -> acc + String.length (Base64Bis.fromBytes b)) 0 bytesList0to32
+
+
+{-| danfishgold encode all sizes 0..32.
+-}
+danfishgold_enc_0to32 : () -> Int
+danfishgold_enc_0to32 () =
+    List.foldl (\b acc -> acc + String.length (Maybe.withDefault "" (Danfishgold.Base64.fromBytes b))) 0 bytesList0to32
