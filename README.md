@@ -33,11 +33,11 @@ As a reference point, here is how we compare to [`danfishgold/base64-bytes`](htt
 
 | Function | Size | elm-cardano/base64 | danfishgold/base64-bytes | Speedup |
 |----------|------|-------------------:|-------------------------:|--------:|
-| `fromBytes` | 0-32 B | 18,353 ns | 21,170 ns | **15%** |
-| `fromBytes` | 1024 B | 19,443 ns | 24,172 ns | **24%** |
-| `fromBytes` | 10 kB | 191,579 ns | 244,535 ns | **28%** |
-| `toBytes` | 16 B | 582 ns | 962 ns | **65%** |
-| `toBytes` | 1024 B | 26,683 ns | 50,383 ns | **89%** |
+| `fromBytes` | 0-32 B | 18,144 ns | 20,599 ns | **14%** |
+| `fromBytes` | 1024 B | 19,299 ns | 24,704 ns | **28%** |
+| `fromBytes` | 10 kB | 190,233 ns | 242,915 ns | **28%** |
+| `toBytes` | 16 B | 579 ns | 953 ns | **65%** |
+| `toBytes` | 1024 B | 27,105 ns | 50,688 ns | **87%** |
 
 See [`bench/`](https://github.com/elm-cardano/base64/tree/main/bench) for the full benchmarking setup and methodology.
 See [`bench/REPORT.md`](https://github.com/elm-cardano/base64/tree/main/bench/REPORT.md) for the history of attempted optimizations.

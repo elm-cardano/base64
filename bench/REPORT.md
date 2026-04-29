@@ -19,24 +19,29 @@ All numbers are from `elm-bench` on Node, ns/run, baseline = `ours`.
 ### Encoding (Bytes -> String)
 
 ```
-ours_enc_0to32         18353 ns   baseline
-danfishgold_enc_0to32  21170 ns   15% slower
+ours_enc_0to32         18144 ns   baseline
+danfishgold_enc_0to32  20599 ns   14% slower
 
-ours_enc_1024          19443 ns   baseline
-danfishgold_enc_1024   24172 ns   24% slower
+ours_enc_16              493 ns   baseline
+danfishgold_enc_16       734 ns   49% slower
 
-ours_enc_10k          191579 ns   baseline
-danfishgold_enc_10k   244535 ns   28% slower
+ours_enc_1024          19299 ns   baseline
+danfishgold_enc_1024   24704 ns   28% slower
+
+ours_enc_10k          190233 ns   baseline
+danfishgold_enc_10k   242915 ns   28% slower
 ```
 
 ### Decoding (String -> Bytes)
 
 ```
-ours_dec_16              582 ns   baseline
-danfishgold_dec_16       962 ns   65% slower
+ours_dec_16              579 ns   baseline
+ours_safe_dec_16         593 ns   3% slower
+danfishgold_dec_16       953 ns   65% slower
 
-ours_dec_1024          26683 ns   baseline
-danfishgold_dec_1024   50383 ns   89% slower
+ours_dec_1024          27105 ns   baseline
+ours_safe_dec_1024     27803 ns   3% slower
+danfishgold_dec_1024   50688 ns   87% slower
 ```
 
 
