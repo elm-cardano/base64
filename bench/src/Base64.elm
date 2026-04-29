@@ -91,10 +91,10 @@ decode12Help a b c =
             Bitwise.and 0x00FFFFFF c
     in
     ""
-        |> bitsToChars0 c4
-        |> bitsToChars0 c3
-        |> bitsToChars0 c2
-        |> bitsToChars0 c1
+        ++ bitsToChars0 c4
+        ++ bitsToChars0 c3
+        ++ bitsToChars0 c2
+        ++ bitsToChars0 c1
 
 
 decode3Bytes : Decode.Decoder String
@@ -139,9 +139,9 @@ bitsToChars bits missing =
             String.cons p (String.cons q "==")
 
 
-bitsToChars0 : Int -> String -> String
-bitsToChars0 bits accum =
-    accum
+bitsToChars0 : Int -> String
+bitsToChars0 bits =
+    ""
         |> String.cons (unsafeToChar (Bitwise.and bits 63))
         |> String.cons (unsafeToChar (Bitwise.and (Bitwise.shiftRightZfBy 6 bits) 63))
         |> String.cons (unsafeToChar (Bitwise.and (Bitwise.shiftRightZfBy 12 bits) 63))
