@@ -12,7 +12,7 @@ Base64.toBytes "Zm9v"          -- String -> Maybe Bytes
 Base64.toBytesUnsafe "Zm9v"    -- String -> Bytes (no validation)
 ```
 
-See the [module docs](https://package.elm-lang.org/packages/elm-cardano/base64/1.0.0/Base64) for the full API.
+See the [module docs](https://package.elm-lang.org/packages/elm-cardano/base64/1.0.1/Base64/) for the full API.
 
 ## Install
 
