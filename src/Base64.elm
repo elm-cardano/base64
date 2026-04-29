@@ -1,4 +1,7 @@
-module Base64 exposing (fromBytes, toBytes, toBytesUnsafe)
+module Base64 exposing
+    ( fromBytes
+    , toBytes, toBytesUnsafe
+    )
 
 {-| Fast Base64 encoding and decoding for `Bytes`.
 
@@ -105,19 +108,23 @@ decode12Bytes =
 decode12Help : Int -> Int -> Int -> String
 decode12Help a b c =
     let
+        c1 : Int
         c1 =
             Bitwise.shiftRightZfBy 8 a
 
+        c2 : Int
         c2 =
             Bitwise.or
                 (Bitwise.shiftLeftBy 16 (Bitwise.and 0xFF a))
                 (Bitwise.shiftRightZfBy 16 b)
 
+        c3 : Int
         c3 =
             Bitwise.or
                 (Bitwise.shiftLeftBy 8 (Bitwise.and 0xFFFF b))
                 (Bitwise.shiftRightZfBy 24 c)
 
+        c4 : Int
         c4 =
             Bitwise.and 0x00FFFFFF c
     in
@@ -135,7 +142,7 @@ decode3Bytes =
             bitsToChars
                 (Bitwise.or
                     (Bitwise.or (Bitwise.shiftLeftBy 16 a) (Bitwise.shiftLeftBy 8 b))
-                        c
+                    c
                 )
                 0
         )
@@ -147,20 +154,25 @@ decode3Bytes =
 bitsToChars : Int -> Int -> String
 bitsToChars bits missing =
     let
+        p : Char
         p =
             Char.fromCode <| bitsToCode (Bitwise.shiftRightZfBy 18 bits)
 
+        q : Char
         q =
             Char.fromCode <| bitsToCode (Bitwise.and (Bitwise.shiftRightZfBy 12 bits) 63)
 
+        r : Char
         r =
             Char.fromCode <| bitsToCode (Bitwise.and (Bitwise.shiftRightZfBy 6 bits) 63)
-
-        s =
-            Char.fromCode <| bitsToCode (Bitwise.and bits 63)
     in
     case missing of
         0 ->
+            let
+                s : Char
+                s =
+                    Char.fromCode <| bitsToCode (Bitwise.and bits 63)
+            in
             String.cons p (String.cons q (String.cons r (String.fromChar s)))
 
         1 ->
@@ -215,6 +227,7 @@ contains invalid characters or has an impossible length (e.g. 1 mod 4).
 toBytes : String -> Maybe Bytes
 toBytes input =
     let
+        len : Int
         len =
             String.length input
     in
@@ -223,6 +236,7 @@ toBytes input =
 
     else
         let
+            paddingCount : Int
             paddingCount =
                 if String.endsWith "==" input then
                     2
@@ -233,6 +247,7 @@ toBytes input =
                 else
                     0
 
+            strippedLen : Int
             strippedLen =
                 len - paddingCount
         in
@@ -241,6 +256,7 @@ toBytes input =
 
         else
             let
+                stripped : String
                 stripped =
                     if paddingCount > 0 then
                         String.dropRight paddingCount input
@@ -248,6 +264,7 @@ toBytes input =
                     else
                         input
 
+                state : { pos : Int, acc : Int, bad : Int, encoders : List Encode.Encoder }
                 state =
                     String.foldl decodeFoldStepSafe
                         { pos = 0, acc = 0, bad = 0, encoders = [] }
@@ -295,9 +312,11 @@ decodeFoldStepSafe :
     -> { pos : Int, acc : Int, bad : Int, encoders : List Encode.Encoder }
 decodeFoldStepSafe char { pos, acc, bad, encoders } =
     let
+        val : Int
         val =
             convertChar char
 
+        newBad : Int
         newBad =
             Bitwise.or bad val
     in
@@ -325,6 +344,7 @@ decodeFoldStepSafe char { pos, acc, bad, encoders } =
 
         _ ->
             let
+                combined : Int
                 combined =
                     Bitwise.or acc val
             in
@@ -344,6 +364,7 @@ decodeFoldStep :
     -> { pos : Int, acc : Int, encoders : List Encode.Encoder }
 decodeFoldStep char { pos, acc, encoders } =
     let
+        val : Int
         val =
             unsafeConvertChar char
     in
@@ -359,6 +380,7 @@ decodeFoldStep char { pos, acc, encoders } =
 
         _ ->
             let
+                combined : Int
                 combined =
                     Bitwise.or acc val
             in
@@ -396,6 +418,7 @@ emptyBytes =
 convertChar : Char -> Int
 convertChar char =
     let
+        key : Int
         key =
             Char.toCode char
     in
@@ -421,6 +444,7 @@ convertChar char =
 unsafeConvertChar : Char -> Int
 unsafeConvertChar char =
     let
+        key : Int
         key =
             Char.toCode char
     in

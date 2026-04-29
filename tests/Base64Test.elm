@@ -109,7 +109,7 @@ fromBytesTests =
                 let
                     expectedLen : Int
                     expectedLen =
-                        4 * ceiling (toFloat 1024 / 3)
+                        4 * ceiling (1024 / 3)
                 in
                 Base64.fromBytes (makeBytesN 1024)
                     |> String.length
