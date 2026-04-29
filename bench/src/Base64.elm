@@ -191,24 +191,31 @@ toBytes input =
                 else
                     0
 
-            stripped =
-                if paddingCount > 0 then
-                    String.dropRight paddingCount input
-
-                else
-                    input
-
             strippedLen =
                 len - paddingCount
         in
         if remainderBy 4 strippedLen == 1 then
             Nothing
 
-        else if not (String.all isValidBase64Char stripped) then
-            Nothing
-
         else
-            Just (toBytesHelper stripped)
+            let
+                stripped =
+                    if paddingCount > 0 then
+                        String.dropRight paddingCount input
+
+                    else
+                        input
+
+                state =
+                    String.foldl decodeFoldStepSafe
+                        { pos = 0, acc = 0, bad = 0, encoders = [] }
+                        stripped
+            in
+            if state.bad < 0 then
+                Nothing
+
+            else
+                Just (finalizeDecode ( state.pos, state.acc, state.encoders ))
 
 
 toBytesUnsafe : String -> Bytes
@@ -227,6 +234,55 @@ toBytesHelper : String -> Bytes
 toBytesHelper stripped =
     String.foldl decodeFoldStep ( 0, 0, [] ) stripped
         |> finalizeDecode
+
+
+decodeFoldStepSafe :
+    Char
+    -> { pos : Int, acc : Int, bad : Int, encoders : List Encode.Encoder }
+    -> { pos : Int, acc : Int, bad : Int, encoders : List Encode.Encoder }
+decodeFoldStepSafe char { pos, acc, bad, encoders } =
+    let
+        val =
+            convertChar char
+
+        newBad =
+            Bitwise.or bad val
+    in
+    case pos of
+        0 ->
+            { pos = 1
+            , acc = Bitwise.shiftLeftBy 18 val
+            , bad = newBad
+            , encoders = encoders
+            }
+
+        1 ->
+            { pos = 2
+            , acc = Bitwise.or acc (Bitwise.shiftLeftBy 12 val)
+            , bad = newBad
+            , encoders = encoders
+            }
+
+        2 ->
+            { pos = 3
+            , acc = Bitwise.or acc (Bitwise.shiftLeftBy 6 val)
+            , bad = newBad
+            , encoders = encoders
+            }
+
+        _ ->
+            let
+                combined =
+                    Bitwise.or acc val
+            in
+            { pos = 0
+            , acc = 0
+            , bad = newBad
+            , encoders =
+                Encode.unsignedInt8 combined
+                    :: Encode.unsignedInt16 BE (Bitwise.shiftRightZfBy 8 combined)
+                    :: encoders
+            }
 
 
 decodeFoldStep : Char -> ( Int, Int, List Encode.Encoder ) -> ( Int, Int, List Encode.Encoder )
@@ -280,17 +336,29 @@ emptyBytes =
     Encode.encode (Encode.sequence [])
 
 
-isValidBase64Char : Char -> Bool
-isValidBase64Char char =
+convertChar : Char -> Int
+convertChar char =
     let
         key =
             Char.toCode char
     in
-    (key >= 65 && key <= 90)
-        || (key >= 97 && key <= 122)
-        || (key >= 48 && key <= 57)
-        || (key == 43)
-        || (key == 47)
+    if key >= 65 && key <= 90 then
+        key - 65
+
+    else if key >= 97 && key <= 122 then
+        key - 71
+
+    else if key >= 48 && key <= 57 then
+        key + 4
+
+    else if key == 43 then
+        62
+
+    else if key == 47 then
+        63
+
+    else
+        -1
 
 
 unsafeConvertChar : Char -> Int
