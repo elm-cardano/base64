@@ -117,16 +117,16 @@ bitsToChars : Int -> Int -> String
 bitsToChars bits missing =
     let
         p =
-            unsafeToChar (Bitwise.shiftRightZfBy 18 bits)
+            Char.fromCode <| bitsToCode (Bitwise.shiftRightZfBy 18 bits)
 
         q =
-            unsafeToChar (Bitwise.and (Bitwise.shiftRightZfBy 12 bits) 63)
+            Char.fromCode <| bitsToCode (Bitwise.and (Bitwise.shiftRightZfBy 12 bits) 63)
 
         r =
-            unsafeToChar (Bitwise.and (Bitwise.shiftRightZfBy 6 bits) 63)
+            Char.fromCode <| bitsToCode (Bitwise.and (Bitwise.shiftRightZfBy 6 bits) 63)
 
         s =
-            unsafeToChar (Bitwise.and bits 63)
+            Char.fromCode <| bitsToCode (Bitwise.and bits 63)
     in
     case missing of
         0 ->
@@ -142,28 +142,28 @@ bitsToChars bits missing =
 bitsToChars0 : Int -> String
 bitsToChars0 bits =
     ""
-        |> String.cons (unsafeToChar (Bitwise.and bits 63))
-        |> String.cons (unsafeToChar (Bitwise.and (Bitwise.shiftRightZfBy 6 bits) 63))
-        |> String.cons (unsafeToChar (Bitwise.and (Bitwise.shiftRightZfBy 12 bits) 63))
-        |> String.cons (unsafeToChar (Bitwise.shiftRightZfBy 18 bits))
+        |> String.cons (Char.fromCode <| bitsToCode (Bitwise.and bits 63))
+        |> String.cons (Char.fromCode <| bitsToCode (Bitwise.and (Bitwise.shiftRightZfBy 6 bits) 63))
+        |> String.cons (Char.fromCode <| bitsToCode (Bitwise.and (Bitwise.shiftRightZfBy 12 bits) 63))
+        |> String.cons (Char.fromCode <| bitsToCode (Bitwise.shiftRightZfBy 18 bits))
 
 
-unsafeToChar : Int -> Char
-unsafeToChar n =
+bitsToCode : Int -> Int
+bitsToCode n =
     if n <= 25 then
-        Char.fromCode (65 + n)
+        65 + n
 
     else if n <= 51 then
-        Char.fromCode (97 + n - 26)
+        71 + n
 
     else if n <= 61 then
-        Char.fromCode (48 + n - 52)
+        n - 4
 
     else if n == 62 then
-        '+'
+        43
 
     else
-        '/'
+        47
 
 
 
