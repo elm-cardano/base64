@@ -1,18 +1,10 @@
 module Bench exposing
-    ( chelovek0v_dec_1024
-    , chelovek0v_dec_16
-    , chelovek0v_enc_1024
-    , chelovek0v_enc_16
-    , danfishgold_dec_1024
+    ( danfishgold_dec_1024
     , danfishgold_dec_16
-    , danfishgold_enc_1024
     , danfishgold_enc_0to32
+    , danfishgold_enc_1024
     , danfishgold_enc_10k
     , danfishgold_enc_16
-    , newlandsvalley_dec_1024
-    , newlandsvalley_dec_16
-    , newlandsvalley_enc_1024
-    , newlandsvalley_enc_16
     , ours_dec_1024
     , ours_dec_16
     , ours_enc_0to32
@@ -21,27 +13,15 @@ module Bench exposing
     , ours_enc_16
     , ours_safe_dec_1024
     , ours_safe_dec_16
-    , truqu_dec_1024
-    , truqu_dec_16
-    , truqu_enc_1024
-    , truqu_enc_10k
-    , truqu_enc_16
-    , waratuman_dec_1024
-    , waratuman_dec_16
-    , waratuman_enc_1024
-    , waratuman_enc_16
     )
 
 {-| Benchmark functions for Base64 encoding and decoding.
 
 All encoding functions return `String`, all decoding functions return `Int`
-(byte width or list length) so they can be compared in a single elm-bench run.
+(byte width) so they can be compared in a single elm-bench run.
 
-Only `ours` and `danfishgold` are directly comparable: they both operate on
-`Bytes` inputs of identical content. Other libraries (truqu, waratuman,
-newlandsvalley, chelovek0v) have different input types (`String`, `List Int`)
-and/or are fed payloads built independently, so their numbers are not
-apples-to-apples and are kept here only for reference.
+Both `ours` and `danfishgold` operate on `Bytes` inputs of identical content,
+so the numbers are directly comparable.
 
 
 ## Encoding (-> String)
@@ -76,13 +56,13 @@ elm-bench -f Bench.ours_enc_10k -f Bench.danfishgold_enc_10k "()"
 Small (16 bytes):
 
 ```sh
-elm-bench -f Bench.ours_dec_16 -f Bench.danfishgold_dec_16 "()"
+elm-bench -f Bench.ours_dec_16 -f Bench.ours_safe_dec_16 -f Bench.danfishgold_dec_16 "()"
 ```
 
 Big (1024 bytes):
 
 ```sh
-elm-bench -f Bench.ours_dec_1024 -f Bench.danfishgold_dec_1024 "()"
+elm-bench -f Bench.ours_dec_1024 -f Bench.ours_safe_dec_1024 -f Bench.danfishgold_dec_1024 "()"
 ```
 
 -}
@@ -90,12 +70,7 @@ elm-bench -f Bench.ours_dec_1024 -f Bench.danfishgold_dec_1024 "()"
 import Base64
 import Bytes exposing (Bytes)
 import Bytes.Encode as Encode
-import Chelovek0v.Base64.Decode
-import Chelovek0v.Base64.Encode
 import Danfishgold.Base64
-import Newlandsvalley.BinaryBase64
-import Truqu.Base64
-import Waratuman.Base64
 
 
 
@@ -108,16 +83,6 @@ makeBytes n =
         (Encode.sequence
             (List.map (\i -> Encode.unsignedInt8 (modBy 256 i)) (List.range 0 (n - 1)))
         )
-
-
-makeListInt : Int -> List Int
-makeListInt n =
-    List.map (\i -> modBy 256 i) (List.range 0 (n - 1))
-
-
-makeString : Int -> String
-makeString n =
-    String.fromList (List.map (\i -> Char.fromCode (modBy 128 i)) (List.range 0 (n - 1)))
 
 
 bytes16 : Bytes
@@ -133,31 +98,6 @@ bytes1024 =
 bytes10k : Bytes
 bytes10k =
     makeBytes 10000
-
-
-listInt16 : List Int
-listInt16 =
-    makeListInt 16
-
-
-listInt1024 : List Int
-listInt1024 =
-    makeListInt 1024
-
-
-string16 : String
-string16 =
-    makeString 16
-
-
-string1024 : String
-string1024 =
-    makeString 1024
-
-
-string10k : String
-string10k =
-    makeString 10000
 
 
 bytesList0to32 : List Bytes
@@ -226,73 +166,8 @@ danfishgold_enc_10k () =
         |> Maybe.withDefault ""
 
 
-{-| chelovek0v encode 16 bytes.
--}
-chelovek0v_enc_16 : () -> String
-chelovek0v_enc_16 () =
-    Chelovek0v.Base64.Encode.encode bytes16
 
-
-{-| chelovek0v encode 1024 bytes.
--}
-chelovek0v_enc_1024 : () -> String
-chelovek0v_enc_1024 () =
-    Chelovek0v.Base64.Encode.encode bytes1024
-
-
-{-| truqu encode 16 bytes.
--}
-truqu_enc_16 : () -> String
-truqu_enc_16 () =
-    Truqu.Base64.encode string16
-
-
-{-| truqu encode 1024 bytes.
--}
-truqu_enc_1024 : () -> String
-truqu_enc_1024 () =
-    Truqu.Base64.encode string1024
-
-
-{-| truqu encode 10k bytes.
--}
-truqu_enc_10k : () -> String
-truqu_enc_10k () =
-    Truqu.Base64.encode string10k
-
-
-{-| waratuman encode 16 bytes.
--}
-waratuman_enc_16 : () -> String
-waratuman_enc_16 () =
-    Waratuman.Base64.encode listInt16
-        |> Result.withDefault ""
-
-
-{-| waratuman encode 1024 bytes.
--}
-waratuman_enc_1024 : () -> String
-waratuman_enc_1024 () =
-    Waratuman.Base64.encode listInt1024
-        |> Result.withDefault ""
-
-
-{-| newlandsvalley encode 16 bytes.
--}
-newlandsvalley_enc_16 : () -> String
-newlandsvalley_enc_16 () =
-    Newlandsvalley.BinaryBase64.encode listInt16
-
-
-{-| newlandsvalley encode 1024 bytes.
--}
-newlandsvalley_enc_1024 : () -> String
-newlandsvalley_enc_1024 () =
-    Newlandsvalley.BinaryBase64.encode listInt1024
-
-
-
--- DECODING: all return Int (byte count or list length as a uniform type)
+-- DECODING: all return Int (byte count)
 
 
 {-| ours decode 16 bytes.
@@ -343,78 +218,6 @@ danfishgold_dec_1024 () =
     Danfishgold.Base64.toBytes b64string1024
         |> Maybe.map Bytes.width
         |> Maybe.withDefault 0
-
-
-{-| chelovek0v decode 16 bytes.
--}
-chelovek0v_dec_16 : () -> Int
-chelovek0v_dec_16 () =
-    Chelovek0v.Base64.Decode.decode b64string16
-        |> Maybe.map Bytes.width
-        |> Maybe.withDefault 0
-
-
-{-| chelovek0v decode 1024 bytes.
--}
-chelovek0v_dec_1024 : () -> Int
-chelovek0v_dec_1024 () =
-    Chelovek0v.Base64.Decode.decode b64string1024
-        |> Maybe.map Bytes.width
-        |> Maybe.withDefault 0
-
-
-{-| truqu decode 16 bytes.
--}
-truqu_dec_16 : () -> Int
-truqu_dec_16 () =
-    Truqu.Base64.decode b64string16
-        |> Result.map String.length
-        |> Result.withDefault 0
-
-
-{-| truqu decode 1024 bytes.
--}
-truqu_dec_1024 : () -> Int
-truqu_dec_1024 () =
-    Truqu.Base64.decode b64string1024
-        |> Result.map String.length
-        |> Result.withDefault 0
-
-
-{-| waratuman decode 16 bytes.
--}
-waratuman_dec_16 : () -> Int
-waratuman_dec_16 () =
-    Waratuman.Base64.decode b64string16
-        |> Result.map List.length
-        |> Result.withDefault 0
-
-
-{-| waratuman decode 1024 bytes.
--}
-waratuman_dec_1024 : () -> Int
-waratuman_dec_1024 () =
-    Waratuman.Base64.decode b64string1024
-        |> Result.map List.length
-        |> Result.withDefault 0
-
-
-{-| newlandsvalley decode 16 bytes.
--}
-newlandsvalley_dec_16 : () -> Int
-newlandsvalley_dec_16 () =
-    Newlandsvalley.BinaryBase64.decode b64string16
-        |> Result.map List.length
-        |> Result.withDefault 0
-
-
-{-| newlandsvalley decode 1024 bytes.
--}
-newlandsvalley_dec_1024 : () -> Int
-newlandsvalley_dec_1024 () =
-    Newlandsvalley.BinaryBase64.decode b64string1024
-        |> Result.map List.length
-        |> Result.withDefault 0
 
 
 

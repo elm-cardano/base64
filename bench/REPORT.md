@@ -181,12 +181,59 @@ This avoided `Bytes.Decode`-side accumulation entirely — the input is a
 JS string with O(1) length and `String.foldl` iterates it cheaply, while
 the output is built once via the `Encode` API.
 
+The fold step state is a record `{ pos, acc, encoders }` (records compiled
+to fixed-shape JS objects play well with V8 hidden classes; switching from
+3-tuples to records was a wash on cost and clearer to read).
+
 The `unsafeConvertChar` (the inverse of `bitsToCode`) is kept as a branchy
 `if/else`, since base64 input is constrained to the 64-char alphabet plus
 padding and the branches are highly predictable.
 
 The end result is ~2× faster than `danfishgold` on both small and large
 inputs.
+
+
+### Safe decoding: fusing validation into the fold
+
+The original `toBytes` validated input by `String.all isValidBase64Char`
+*before* running the decode fold — two passes over the string. On 1024-byte
+input the safe path was ~32% slower than the unsafe path, and ~17% slower
+on 16-byte input.
+
+The fix: a separate fold step `decodeFoldStepSafe` operating on
+`{ pos, acc, bad, encoders }`, with a `convertChar` variant that returns
+`-1` for invalid chars instead of falling through to `63`. Each step
+OR-accumulates `val` into `bad`. If any input char was invalid, `bad`
+ends up negative (because `-1 | x = -1` in twos-complement) and `toBytes`
+returns `Nothing`. One pass, no separate validation walk.
+
+This closed almost all of the gap: the safe path is now within ~4% of the
+unsafe path on both 16-byte and 1024-byte inputs. The unsafe path itself
+is unchanged — it still uses the smaller `{ pos, acc, encoders }` record
+and the original `unsafeConvertChar` (which falls through to `63`).
+
+
+### Foldr exploration (rejected)
+
+The fold pushes encoders with `::` in foldl direction, then runs
+`List.reverse` before `Encode.sequence`. We tried `String.foldr` to skip
+the reverse, in two shapes:
+
+- **Pre-handle the partial tail outside the fold** (`Base64Foldr1`):
+  `String.right` + a small `String.foldl` over the 0–3 trailing chars
+  produces the partial encoder, then `String.foldr` runs over the
+  full-group prefix only. The main fold is simple (no partial branch).
+- **Handle the partial inside the fold** (`Base64Foldr2`): seed `shift`
+  and `partialBytes` from `strippedLen mod 4`, single `String.foldr`
+  over the entire stripped string. After the first emit, `partialBytes`
+  is pinned to 3 (full group) for the rest.
+
+Both were slower than the foldl + `List.reverse` baseline. The savings
+from skipping `List.reverse` (one pass over a list of ~2 cells per 3
+input bytes) were smaller than the costs added: foldr1 paid for an extra
+`String.right` slice and a second fold setup; foldr2 paid for a fifth
+record field and a 3-way `case` on every emit. Both modules have been
+removed.
 
 
 ## V8 / Elm characteristics learned
@@ -228,13 +275,10 @@ These shaped most of our decisions:
 After cleanup:
 
 - `src/Base64.elm` — the production implementation.
-- `src/Bench.elm` — entry points for `elm-bench`, comparing `ours` against
-  `danfishgold`, plus the third-party libraries kept for reference.
-- `src/BenchStr.elm` — standalone exploration of loop batching strategies
-  on a 10k-byte input with a black-box 4-byte element decoder.
-- `src/Chelovek0v/`, `src/Danfishgold/`, `src/Newlandsvalley/`,
-  `src/Truqu/`, `src/Waratuman/` — vendored copies of the third-party
-  libraries.
+- `src/Bench.elm` — entry points for `elm-bench`, comparing `ours` (both
+  `toBytesUnsafe` and `toBytes`) against `danfishgold`.
+- `src/Danfishgold/` — vendored copy of `danfishgold/base64-bytes` for the
+  head-to-head comparison.
 
 To run the headline benchmarks:
 
@@ -242,6 +286,6 @@ To run the headline benchmarks:
 elm-bench -f Bench.ours_enc_0to32 -f Bench.danfishgold_enc_0to32 "()"
 elm-bench -f Bench.ours_enc_1024  -f Bench.danfishgold_enc_1024 "()"
 elm-bench -f Bench.ours_enc_10k   -f Bench.danfishgold_enc_10k  "()"
-elm-bench -f Bench.ours_dec_16    -f Bench.danfishgold_dec_16   "()"
-elm-bench -f Bench.ours_dec_1024  -f Bench.danfishgold_dec_1024 "()"
+elm-bench -f Bench.ours_dec_16    -f Bench.ours_safe_dec_16   -f Bench.danfishgold_dec_16   "()"
+elm-bench -f Bench.ours_dec_1024  -f Bench.ours_safe_dec_1024 -f Bench.danfishgold_dec_1024 "()"
 ```

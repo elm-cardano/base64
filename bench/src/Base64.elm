@@ -215,7 +215,7 @@ toBytes input =
                 Nothing
 
             else
-                Just (finalizeDecode ( state.pos, state.acc, state.encoders ))
+                Just (finalizeDecode { pos = state.pos, acc = state.acc, encoders = state.encoders })
 
 
 toBytesUnsafe : String -> Bytes
@@ -232,7 +232,7 @@ toBytesUnsafe input =
 
 toBytesHelper : String -> Bytes
 toBytesHelper stripped =
-    String.foldl decodeFoldStep ( 0, 0, [] ) stripped
+    String.foldl decodeFoldStep { pos = 0, acc = 0, encoders = [] } stripped
         |> finalizeDecode
 
 
@@ -285,37 +285,41 @@ decodeFoldStepSafe char { pos, acc, bad, encoders } =
             }
 
 
-decodeFoldStep : Char -> ( Int, Int, List Encode.Encoder ) -> ( Int, Int, List Encode.Encoder )
-decodeFoldStep char ( pos, acc, encoders ) =
+decodeFoldStep :
+    Char
+    -> { pos : Int, acc : Int, encoders : List Encode.Encoder }
+    -> { pos : Int, acc : Int, encoders : List Encode.Encoder }
+decodeFoldStep char { pos, acc, encoders } =
     let
         val =
             unsafeConvertChar char
     in
     case pos of
         0 ->
-            ( 1, Bitwise.shiftLeftBy 18 val, encoders )
+            { pos = 1, acc = Bitwise.shiftLeftBy 18 val, encoders = encoders }
 
         1 ->
-            ( 2, Bitwise.or acc (Bitwise.shiftLeftBy 12 val), encoders )
+            { pos = 2, acc = Bitwise.or acc (Bitwise.shiftLeftBy 12 val), encoders = encoders }
 
         2 ->
-            ( 3, Bitwise.or acc (Bitwise.shiftLeftBy 6 val), encoders )
+            { pos = 3, acc = Bitwise.or acc (Bitwise.shiftLeftBy 6 val), encoders = encoders }
 
         _ ->
             let
                 combined =
                     Bitwise.or acc val
             in
-            ( 0
-            , 0
-            , Encode.unsignedInt8 combined
-                :: Encode.unsignedInt16 BE (Bitwise.shiftRightZfBy 8 combined)
-                :: encoders
-            )
+            { pos = 0
+            , acc = 0
+            , encoders =
+                Encode.unsignedInt8 combined
+                    :: Encode.unsignedInt16 BE (Bitwise.shiftRightZfBy 8 combined)
+                    :: encoders
+            }
 
 
-finalizeDecode : ( Int, Int, List Encode.Encoder ) -> Bytes
-finalizeDecode ( pos, acc, encoders ) =
+finalizeDecode : { pos : Int, acc : Int, encoders : List Encode.Encoder } -> Bytes
+finalizeDecode { pos, acc, encoders } =
     (case pos of
         2 ->
             Encode.unsignedInt8 (Bitwise.shiftRightZfBy 16 acc) :: encoders
