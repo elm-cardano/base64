@@ -3,7 +3,7 @@
     "name": "elm-cardano/base64",
     "summary": "Fast Base64 encoding and decoding for Bytes",
     "license": "BSD-3-Clause",
-    "version": "1.0.0",
+    "version": "1.0.1",
     "exposed-modules": [
         "Base64"
     ],
