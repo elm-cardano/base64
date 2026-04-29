@@ -33,14 +33,15 @@ import Bytes.Encode as Encode
 
 {-| Encode `Bytes` to a Base64 string.
 
+    import Base64
     import Bytes.Encode as Encode
 
     Encode.encode (Encode.sequence [ Encode.unsignedInt8 102, Encode.unsignedInt8 111, Encode.unsignedInt8 111 ])
-        |> fromBytes
+        |> Base64.fromBytes
     --> "Zm9v"
 
     Encode.encode (Encode.sequence [])
-        |> fromBytes
+        |> Base64.fromBytes
     --> ""
 
 -}
@@ -216,11 +217,14 @@ bitsToCode n =
 {-| Decode a Base64 string to `Bytes`, returning `Nothing` if the input
 contains invalid characters or has an impossible length (e.g. 1 mod 4).
 
-    toBytes "Zm9v"
+    import Base64
+    import Bytes
+
+    Base64.toBytes "Zm9v"
         |> Maybe.map Bytes.width
     --> Just 3
 
-    toBytes "not valid!!"
+    Base64.toBytes "not valid!!"
     --> Nothing
 
 -}
@@ -283,7 +287,10 @@ This is faster than [`toBytes`](#toBytes) but will produce garbage output
 if the input is not a valid Base64 string. Use this when you trust the
 input (e.g. it was produced by [`fromBytes`](#fromBytes)).
 
-    toBytesUnsafe "Zm9v"
+    import Base64
+    import Bytes
+
+    Base64.toBytesUnsafe "Zm9v"
         |> Bytes.width
     --> 3
 
