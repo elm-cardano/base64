@@ -1,5 +1,23 @@
 module Base64 exposing (fromBytes, toBytes, toBytesUnsafe)
 
+{-| Fast Base64 encoding and decoding for `Bytes`.
+
+  - [`fromBytes`](#fromBytes) encodes `Bytes` into a Base64 `String`.
+  - [`toBytes`](#toBytes) decodes a Base64 `String` into `Bytes`, with validation.
+  - [`toBytesUnsafe`](#toBytesUnsafe) decodes a Base64 `String` into `Bytes`, without validation.
+
+
+## Encoding
+
+@docs fromBytes
+
+
+## Decoding
+
+@docs toBytes, toBytesUnsafe
+
+-}
+
 import Bitwise
 import Bytes exposing (Bytes, Endianness(..))
 import Bytes.Decode as Decode
@@ -10,6 +28,19 @@ import Bytes.Encode as Encode
 -- ENCODING (Bytes -> String)
 
 
+{-| Encode `Bytes` to a Base64 string.
+
+    import Bytes.Encode as Encode
+
+    Encode.encode (Encode.sequence [ Encode.unsignedInt8 102, Encode.unsignedInt8 111, Encode.unsignedInt8 111 ])
+        |> fromBytes
+    --> "Zm9v"
+
+    Encode.encode (Encode.sequence [])
+        |> fromBytes
+    --> ""
+
+-}
 fromBytes : Bytes -> String
 fromBytes bytes =
     Decode.decode (encodeDecoder (Bytes.width bytes)) bytes
@@ -91,10 +122,10 @@ decode12Help a b c =
             Bitwise.and 0x00FFFFFF c
     in
     ""
-        ++ bitsToChars0 c4
-        ++ bitsToChars0 c3
-        ++ bitsToChars0 c2
         ++ bitsToChars0 c1
+        ++ bitsToChars0 c2
+        ++ bitsToChars0 c3
+        ++ bitsToChars0 c4
 
 
 decode3Bytes : Decode.Decoder String
@@ -104,7 +135,7 @@ decode3Bytes =
             bitsToChars
                 (Bitwise.or
                     (Bitwise.or (Bitwise.shiftLeftBy 16 a) (Bitwise.shiftLeftBy 8 b))
-                    c
+                        c
                 )
                 0
         )
@@ -170,6 +201,17 @@ bitsToCode n =
 -- DECODING (String -> Bytes)
 
 
+{-| Decode a Base64 string to `Bytes`, returning `Nothing` if the input
+contains invalid characters or has an impossible length (e.g. 1 mod 4).
+
+    toBytes "Zm9v"
+        |> Maybe.map Bytes.width
+    --> Just 3
+
+    toBytes "not valid!!"
+    --> Nothing
+
+-}
 toBytes : String -> Maybe Bytes
 toBytes input =
     let
@@ -218,6 +260,17 @@ toBytes input =
                 Just (finalizeDecode { pos = state.pos, acc = state.acc, encoders = state.encoders })
 
 
+{-| Decode a Base64 string to `Bytes` without validating the input.
+
+This is faster than [`toBytes`](#toBytes) but will produce garbage output
+if the input is not a valid Base64 string. Use this when you trust the
+input (e.g. it was produced by [`fromBytes`](#fromBytes)).
+
+    toBytesUnsafe "Zm9v"
+        |> Bytes.width
+    --> 3
+
+-}
 toBytesUnsafe : String -> Bytes
 toBytesUnsafe input =
     if String.endsWith "==" input then
