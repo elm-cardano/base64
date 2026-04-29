@@ -13,30 +13,14 @@ module Bench exposing
     , newlandsvalley_dec_16
     , newlandsvalley_enc_1024
     , newlandsvalley_enc_16
-    , ours_arrchar_enc_0to32
-    , ours_arrchar_enc_1024
-    , ours_arrchar_enc_10k
-    , ours_arrstr_enc_0to32
-    , ours_arrstr_enc_1024
-    , ours_arrstr_enc_10k
-    , ours_bis_enc_0to32
-    , ours_bis_enc_1024
-    , ours_bis_enc_10k
-    , ours_bis_enc_16
     , ours_dec_1024
     , ours_dec_16
     , ours_enc_0to32
     , ours_enc_1024
     , ours_enc_10k
     , ours_enc_16
-    , ours_inline_enc_0to32
-    , ours_inline_enc_1024
-    , ours_inline_enc_10k
     , ours_safe_dec_1024
     , ours_safe_dec_16
-    , ours_slice_enc_0to32
-    , ours_slice_enc_1024
-    , ours_slice_enc_10k
     , truqu_dec_1024
     , truqu_dec_16
     , truqu_enc_1024
@@ -53,11 +37,11 @@ module Bench exposing
 All encoding functions return `String`, all decoding functions return `Int`
 (byte width or list length) so they can be compared in a single elm-bench run.
 
-Only `ours`, `ours_bis` and `danfishgold` are directly comparable: they all
-operate on `Bytes` inputs of identical content. Other libraries (truqu,
-waratuman, newlandsvalley, chelovek0v) have different input types (`String`,
-`List Int`) and/or are fed payloads built independently, so their numbers are
-not apples-to-apples and are kept here only for reference.
+Only `ours` and `danfishgold` are directly comparable: they both operate on
+`Bytes` inputs of identical content. Other libraries (truqu, waratuman,
+newlandsvalley, chelovek0v) have different input types (`String`, `List Int`)
+and/or are fed payloads built independently, so their numbers are not
+apples-to-apples and are kept here only for reference.
 
 
 ## Encoding (-> String)
@@ -65,43 +49,25 @@ not apples-to-apples and are kept here only for reference.
 Mixed (sweep over sizes 0..32):
 
 ```sh
-elm-bench -f Bench.ours_enc_0to32 -f Bench.ours_bis_enc_0to32 -f Bench.danfishgold_enc_0to32 "()"
+elm-bench -f Bench.ours_enc_0to32 -f Bench.danfishgold_enc_0to32 "()"
 ```
 
 Small (16 bytes):
 
 ```sh
-elm-bench -f Bench.ours_enc_16 -f Bench.ours_bis_enc_16 -f Bench.danfishgold_enc_16 "()"
+elm-bench -f Bench.ours_enc_16 -f Bench.danfishgold_enc_16 "()"
 ```
 
 Big (1024 bytes):
 
 ```sh
-elm-bench -f Bench.ours_enc_1024 -f Bench.ours_bis_enc_1024 -f Bench.danfishgold_enc_1024 "()"
+elm-bench -f Bench.ours_enc_1024 -f Bench.danfishgold_enc_1024 "()"
 ```
 
 Bigger (10k bytes):
 
 ```sh
-elm-bench -f Bench.ours_enc_10k -f Bench.ours_bis_enc_10k -f Bench.danfishgold_enc_10k "()"
-```
-
-Lookup-table / inlining variants (1024 bytes):
-
-```sh
-elm-bench -f Bench.ours_enc_1024 -f Bench.ours_arrchar_enc_1024 -f Bench.ours_arrstr_enc_1024 -f Bench.ours_slice_enc_1024 -f Bench.ours_inline_enc_1024 "()"
-```
-
-Lookup-table / inlining variants (10k bytes):
-
-```sh
-elm-bench -f Bench.ours_enc_10k -f Bench.ours_arrchar_enc_10k -f Bench.ours_arrstr_enc_10k -f Bench.ours_slice_enc_10k -f Bench.ours_inline_enc_10k "()"
-```
-
-Lookup-table / inlining variants (sweep 0..32):
-
-```sh
-elm-bench -f Bench.ours_enc_0to32 -f Bench.ours_arrchar_enc_0to32 -f Bench.ours_arrstr_enc_0to32 -f Bench.ours_slice_enc_0to32 -f Bench.ours_inline_enc_0to32 "()"
+elm-bench -f Bench.ours_enc_10k -f Bench.danfishgold_enc_10k "()"
 ```
 
 
@@ -122,11 +88,6 @@ elm-bench -f Bench.ours_dec_1024 -f Bench.danfishgold_dec_1024 "()"
 -}
 
 import Base64
-import Base64ArrChar
-import Base64ArrStr
-import Base64Bis
-import Base64Inline
-import Base64Slice
 import Bytes exposing (Bytes)
 import Bytes.Encode as Encode
 import Chelovek0v.Base64.Decode
@@ -239,83 +200,6 @@ ours_enc_1024 () =
 ours_enc_10k : () -> String
 ours_enc_10k () =
     Base64.fromBytes bytes10k
-
-
-{-| ours\_arrchar encode 1024 bytes.
--}
-ours_arrchar_enc_1024 : () -> String
-ours_arrchar_enc_1024 () =
-    Base64ArrChar.fromBytes bytes1024
-
-
-{-| ours\_arrchar encode 10k bytes.
--}
-ours_arrchar_enc_10k : () -> String
-ours_arrchar_enc_10k () =
-    Base64ArrChar.fromBytes bytes10k
-
-
-{-| ours\_arrstr encode 1024 bytes.
--}
-ours_arrstr_enc_1024 : () -> String
-ours_arrstr_enc_1024 () =
-    Base64ArrStr.fromBytes bytes1024
-
-
-{-| ours\_arrstr encode 10k bytes.
--}
-ours_arrstr_enc_10k : () -> String
-ours_arrstr_enc_10k () =
-    Base64ArrStr.fromBytes bytes10k
-
-
-{-| ours\_slice encode 1024 bytes.
--}
-ours_slice_enc_1024 : () -> String
-ours_slice_enc_1024 () =
-    Base64Slice.fromBytes bytes1024
-
-
-{-| ours\_slice encode 10k bytes.
--}
-ours_slice_enc_10k : () -> String
-ours_slice_enc_10k () =
-    Base64Slice.fromBytes bytes10k
-
-
-{-| ours\_inline encode 1024 bytes.
--}
-ours_inline_enc_1024 : () -> String
-ours_inline_enc_1024 () =
-    Base64Inline.fromBytes bytes1024
-
-
-{-| ours\_inline encode 10k bytes.
--}
-ours_inline_enc_10k : () -> String
-ours_inline_enc_10k () =
-    Base64Inline.fromBytes bytes10k
-
-
-{-| ours\_bis encode 16 bytes.
--}
-ours_bis_enc_16 : () -> String
-ours_bis_enc_16 () =
-    Base64Bis.fromBytes bytes16
-
-
-{-| ours\_bis encode 1024 bytes.
--}
-ours_bis_enc_1024 : () -> String
-ours_bis_enc_1024 () =
-    Base64Bis.fromBytes bytes1024
-
-
-{-| ours\_bis encode 10k bytes.
--}
-ours_bis_enc_10k : () -> String
-ours_bis_enc_10k () =
-    Base64Bis.fromBytes bytes10k
 
 
 {-| danfishgold encode 16 bytes.
@@ -544,43 +428,8 @@ ours_enc_0to32 () =
     List.foldl (\b acc -> acc + String.length (Base64.fromBytes b)) 0 bytesList0to32
 
 
-{-| ours\_bis encode all sizes 0..32.
--}
-ours_bis_enc_0to32 : () -> Int
-ours_bis_enc_0to32 () =
-    List.foldl (\b acc -> acc + String.length (Base64Bis.fromBytes b)) 0 bytesList0to32
-
-
 {-| danfishgold encode all sizes 0..32.
 -}
 danfishgold_enc_0to32 : () -> Int
 danfishgold_enc_0to32 () =
     List.foldl (\b acc -> acc + String.length (Maybe.withDefault "" (Danfishgold.Base64.fromBytes b))) 0 bytesList0to32
-
-
-{-| ours\_arrchar encode all sizes 0..32.
--}
-ours_arrchar_enc_0to32 : () -> Int
-ours_arrchar_enc_0to32 () =
-    List.foldl (\b acc -> acc + String.length (Base64ArrChar.fromBytes b)) 0 bytesList0to32
-
-
-{-| ours\_arrstr encode all sizes 0..32.
--}
-ours_arrstr_enc_0to32 : () -> Int
-ours_arrstr_enc_0to32 () =
-    List.foldl (\b acc -> acc + String.length (Base64ArrStr.fromBytes b)) 0 bytesList0to32
-
-
-{-| ours\_slice encode all sizes 0..32.
--}
-ours_slice_enc_0to32 : () -> Int
-ours_slice_enc_0to32 () =
-    List.foldl (\b acc -> acc + String.length (Base64Slice.fromBytes b)) 0 bytesList0to32
-
-
-{-| ours\_inline encode all sizes 0..32.
--}
-ours_inline_enc_0to32 : () -> Int
-ours_inline_enc_0to32 () =
-    List.foldl (\b acc -> acc + String.length (Base64Inline.fromBytes b)) 0 bytesList0to32
